@@ -1,7 +1,7 @@
 const axios = require("axios").default;
 const path = require("path");
 const fs = require("fs");
-const setPic = require("./getPic");
+const { preparePic, savePic } = require("./getPic");
 const genIndex = require("./genIndex");
 const {
   generateMarkupLocal,
@@ -11,14 +11,14 @@ const {
 require("dotenv").config();
 
 if (!process.env.NAME) throw new Error("Please specify NAME in environment.");
-if (!process.env.PIC) throw new Error("Please specify PIC in environment.");
-
 const picPath = process.env.PIC;
 const msgPath = process.env.SCROLL_MSG;
+const fallbackPic = path.join(__dirname, "../src/resources/img/cake.jpg");
 
 //Local initialization
 const setLocalData = async () => {
   try {
+    if (!picPath) throw new Error("Please specify PIC in environment.");
     const pic = path.join(__dirname, "../local/", picPath);
     let markup = "";
     if (msgPath) {
@@ -27,24 +27,43 @@ const setLocalData = async () => {
       });
       markup = generateMarkupLocal(text);
     }
-    await setPic(pic);
+    await savePic(await preparePic(pic));
     genIndex(markup);
   } catch (e) {
     throw new Error(e.message);
   }
 };
 
+const prepareRemotePic = async () => {
+  if (picPath) {
+    try {
+      const { data } = await axios.get(picPath, {
+        responseType: "arraybuffer",
+        timeout: 10000,
+        maxContentLength: 20 * 1024 * 1024,
+      });
+      return await preparePic(data);
+    } catch {
+      console.warn(
+        "Could not download or decode PIC. Using the bundled cake image. " +
+          "Set PIC to a direct, publicly accessible JPEG or PNG URL (up to 20 MiB)."
+      );
+    }
+  } else {
+    console.warn("PIC is not set. Using the bundled cake image.");
+  }
+
+  return preparePic(fallbackPic);
+};
+
 //Remote initialization
 const setRemoteData = async () => {
   try {
-    let res = await axios.get(picPath, {
-      responseType: "arraybuffer",
-    });
-    const pic = res.data;
+    const pic = await prepareRemotePic();
     let markup = "";
     if (msgPath) {
       const article = msgPath.split("/").pop();
-      res = await axios.get(
+      const res = await axios.get(
         `https://api.telegra.ph/getPage/${article}?return_content=true`
       );
       const { content } = res.data.result;
@@ -53,7 +72,7 @@ const setRemoteData = async () => {
         ""
       );
     }
-    await setPic(pic);
+    await savePic(pic);
     genIndex(markup);
   } catch (e) {
     throw new Error(e.message);

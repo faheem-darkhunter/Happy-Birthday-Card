@@ -5,9 +5,9 @@ Following is the list of all the environment variables that are used in this pro
 ```sh
   # Mandatory Variables
   NAME
-  PIC
 
   # Optional Variables
+  PIC # Required for local building only
   NICKNAME
   HBD_MSG
   SCROLL_MSG
@@ -20,7 +20,7 @@ Following is the list of all the environment variables that are used in this pro
 
   - For local building, one needs to add the image file to the `./local` directory and add the name of the file as its value.
 
-  - For remote deployment, it is the web address of image file. If don't have the image hosted somewhere, you may publish a [telegra.ph article](https://telegra.ph) with your image and copy the image address from there.
+  - For remote deployment, use a direct, publicly accessible image URL, not a page that displays the image. JPEG and PNG are recommended, and downloads are limited to 20 MiB. If the URL is missing or the image cannot be downloaded or decoded, the deploy logs a warning and the card uses its bundled cake image. Update `PIC` and redeploy to show the custom photo.
 
   NOTE: Picture must be in 1:1 ratio or it will get cropped.
 
